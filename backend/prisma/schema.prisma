@@ -1,0 +1,440 @@
+// KITStitude — Prisma Schema
+// Kamala Institute of Technology and Science
+// Database: SQLite (dev) / PostgreSQL (prod)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// COLLEGE REGISTRY
+// Pre-authorized students who can register
+// ============================================
+model CollegeRegistry {
+  id            String   @id @default(cuid())
+  rollNumber    String   @unique
+  collegeEmail  String   @unique
+  name          String?
+  course        String   @default("B.Tech")
+  branch        String
+  year          Int
+  section       String?
+  isRegistered  Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// ============================================
+// USER (Students + Admins)
+// ============================================
+model User {
+  id                  String    @id @default(cuid())
+  rollNumber          String?   @unique
+  email               String    @unique
+  passwordHash        String?
+  role                String    @default("STUDENT") // STUDENT | SUPER_ADMIN | ACADEMIC_ADMIN | ATTENDANCE_ADMIN
+  isActive            Boolean   @default(false)
+  isEmailVerified     Boolean   @default(false)
+  mustChangePassword  Boolean   @default(true)
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  // Relations
+  profile             StudentProfile?
+  sessions            Session[]
+  activationTokens    ActivationToken[]
+  passwordResetTokens PasswordResetToken[]
+  attendanceRecords   AttendanceRecord[]
+  attendanceAudits    AttendanceAuditLog[]
+  assessmentAttempts  AssessmentAttempt[]
+  codingSubmissions   CodingSubmission[]
+  performanceRecords  PerformanceRecord[]
+  supportTickets      SupportTicket[]      @relation("TicketCreator")
+  assignedTickets     SupportTicket[]      @relation("TicketAssignee")
+  supportMessages     SupportMessage[]
+  notifications       Notification[]
+  auditLogs           AuditLog[]           @relation("AuditActor")
+  createdAssessments  Assessment[]         @relation("AssessmentCreator")
+  reviewedActivations StudentActivationRequest[] @relation("ActivationReviewer")
+}
+
+// ============================================
+// STUDENT PROFILE
+// ============================================
+model StudentProfile {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  fullName          String?
+  phone             String?
+  branch            String?
+  year              Int?
+  section           String?
+  githubUrl         String?
+  linkedinUrl       String?
+  description       String?
+  skills            String?  // JSON string array
+  resumePath        String?
+  photoPath         String?
+  profileCompletion Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// SESSION MANAGEMENT
+// ============================================
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  sessionToken String   @unique
+  ipAddress    String?
+  userAgent    String?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ============================================
+// ACTIVATION TOKEN
+// ============================================
+model ActivationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  isUsed    Boolean  @default(false)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+}
+
+// ============================================
+// PASSWORD RESET TOKEN
+// ============================================
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  isUsed    Boolean  @default(false)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+}
+
+// ============================================
+// ATTENDANCE
+// ============================================
+model AttendanceRecord {
+  id                String   @id @default(cuid())
+  userId            String
+  attendanceDate    String   // YYYY-MM-DD format for SQLite compatibility
+  scannedAt         DateTime @default(now())
+  scannedIdentifier String   // The barcode/QR value that was scanned
+  deviceInfo        String?
+  status            String   @default("PRESENT") // PRESENT | CORRECTED
+  correctedBy       String?
+  correctionReason  String?
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // CRITICAL: Prevent duplicate attendance per day
+  @@unique([userId, attendanceDate])
+  @@index([attendanceDate])
+}
+
+// ============================================
+// ATTENDANCE AUDIT LOG
+// ============================================
+model AttendanceAuditLog {
+  id                String   @id @default(cuid())
+  userId            String
+  attendanceId      String?
+  action            String   // SCAN_SUCCESS | SCAN_FAILED | CORRECTION
+  result            String   // SUCCESS | FAILED
+  scannedIdentifier String?
+  deviceInfo        String?
+  failureReason     String?
+  serverTimestamp   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([serverTimestamp])
+}
+
+// ============================================
+// ASSESSMENT
+// ============================================
+model Assessment {
+  id                 String    @id @default(cuid())
+  title              String
+  description        String?
+  type               String    @default("APTITUDE") // APTITUDE | CODING | TECHNICAL | MOCK_PLACEMENT
+  status             String    @default("DRAFT")    // DRAFT | PUBLISHED | ARCHIVED
+  durationMinutes    Int       @default(30)
+  totalMarks         Int       @default(100)
+  negativeMarking    Float     @default(0)
+  passingScore       Float     @default(40)
+  maxAttempts        Int       @default(1)
+  randomizeQuestions Boolean   @default(true)
+  randomizeOptions   Boolean   @default(true)
+  questionCount      Int       @default(10)
+  category           String?   // QUANTITATIVE | LOGICAL | VERBAL | DATA_INTERP | CS_FUNDAMENTALS | MIXED
+  availableFrom      DateTime?
+  availableUntil     DateTime?
+  createdById        String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  createdBy  User?              @relation("AssessmentCreator", fields: [createdById], references: [id])
+  questions  Question[]
+  problems   CodingProblem[]
+  attempts   AssessmentAttempt[]
+
+  @@index([status])
+  @@index([type])
+}
+
+// ============================================
+// QUESTION (MCQ / Aptitude)
+// ============================================
+model Question {
+  id            String   @id @default(cuid())
+  assessmentId  String?
+  questionText  String
+  category      String   @default("QUANTITATIVE") // QUANTITATIVE | LOGICAL | VERBAL | DATA_INTERP | CS_FUNDAMENTALS | PROBABILITY
+  difficulty    String   @default("MEDIUM")        // EASY | MEDIUM | HARD
+  options       String   // JSON: [{ "id": "A", "text": "..." }, ...]
+  correctAnswer String   // Option ID e.g. "A"
+  explanation   String?
+  marks         Int      @default(1)
+  orderIndex    Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  assessment Assessment? @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([category])
+  @@index([difficulty])
+}
+
+// ============================================
+// CODING PROBLEM
+// ============================================
+model CodingProblem {
+  id                 String   @id @default(cuid())
+  assessmentId       String?
+  title              String
+  problemStatement   String
+  constraints        String?
+  examples           String?  // JSON
+  inputFormat        String?
+  outputFormat       String?
+  testCases          String?  // JSON: visible test cases
+  hiddenTestCases    String?  // JSON: hidden test cases for grading
+  timeLimitMs        Int      @default(2000)
+  memoryLimitMb      Int      @default(256)
+  supportedLanguages String   @default("python,javascript,c,cpp,java") // comma-separated
+  marks              Int      @default(10)
+  difficulty         String   @default("MEDIUM")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  assessment  Assessment?        @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  submissions CodingSubmission[]
+}
+
+// ============================================
+// ASSESSMENT ATTEMPT
+// ============================================
+model AssessmentAttempt {
+  id           String    @id @default(cuid())
+  userId       String
+  assessmentId String
+  answers      String?   // JSON: { questionId: selectedOption }
+  score        Int       @default(0)
+  totalMarks   Int       @default(0)
+  percentage   Float     @default(0)
+  isSubmitted  Boolean   @default(false)
+  startedAt    DateTime  @default(now())
+  submittedAt  DateTime?
+  expiresAt    DateTime
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, assessmentId])
+  @@index([expiresAt])
+}
+
+// ============================================
+// CODING SUBMISSION
+// ============================================
+model CodingSubmission {
+  id              String   @id @default(cuid())
+  userId          String
+  problemId       String
+  code            String
+  language        String
+  status          String   @default("PENDING") // PENDING | RUNNING | ACCEPTED | WRONG_ANSWER | TLE | MLE | RUNTIME_ERROR | COMPILE_ERROR
+  testResults     String?  // JSON
+  score           Int      @default(0)
+  executionTimeMs Int?
+  memoryUsedKb    Int?
+  submittedAt     DateTime @default(now())
+
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem CodingProblem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@index([userId, problemId])
+}
+
+// ============================================
+// PERFORMANCE RECORD (Daily aggregation)
+// ============================================
+model PerformanceRecord {
+  id                  String   @id @default(cuid())
+  userId              String
+  recordDate          String   // YYYY-MM-DD
+  aptitudeScore       Float    @default(0)
+  codingScore         Float    @default(0)
+  overallScore        Float    @default(0)
+  testsCompleted      Int      @default(0)
+  totalAttendanceDays Int      @default(0)
+  presentDays         Int      @default(0)
+  topicScores         String?  // JSON
+  updatedAt           DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, recordDate])
+  @@index([recordDate])
+}
+
+// ============================================
+// SUPPORT TICKET
+// ============================================
+model SupportTicket {
+  id             String   @id @default(cuid())
+  userId         String
+  ticketNumber   String   @unique
+  category       String   @default("TECHNICAL") // LOGIN | ATTENDANCE | SCANNER | ASSESSMENT | PROFILE | TECHNICAL
+  subject        String
+  description    String
+  screenshotPath String?
+  status         String   @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED | CLOSED
+  assignedToId   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user       User             @relation("TicketCreator", fields: [userId], references: [id], onDelete: Cascade)
+  assignedTo User?            @relation("TicketAssignee", fields: [assignedToId], references: [id])
+  messages   SupportMessage[]
+
+  @@index([status])
+  @@index([userId])
+}
+
+// ============================================
+// SUPPORT MESSAGE
+// ============================================
+model SupportMessage {
+  id           String   @id @default(cuid())
+  ticketId     String
+  senderId     String
+  message      String
+  isAdminReply Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender User          @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+}
+
+// ============================================
+// NOTIFICATION
+// ============================================
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("GENERAL") // ASSESSMENT | ATTENDANCE | SUPPORT | SECURITY | GENERAL
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+// ============================================
+// AUDIT LOG
+// ============================================
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  resource   String
+  resourceId String?
+  details    String?  // JSON
+  ipAddress  String?
+  result     String   @default("SUCCESS")
+  createdAt  DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id])
+
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+// ============================================
+// STUDENT ACTIVATION REQUEST
+// ============================================
+model StudentActivationRequest {
+  id              String    @id @default(cuid())
+  rollNumber      String
+  email           String
+  fullName        String?
+  course          String    @default("B.Tech")
+  branch          String?
+  year            Int?
+  section         String?
+  status          String    @default("PENDING") // PENDING | APPROVED | REJECTED | EXPIRED
+  requestedAt     DateTime  @default(now())
+  reviewedAt      DateTime?
+  reviewedById    String?
+  rejectionReason String?
+  activationToken String?
+  tokenExpiresAt  DateTime?
+  emailStatus     String    @default("PENDING") // PENDING | SENT | FAILED
+  updatedAt       DateTime  @updatedAt
+
+  reviewedBy      User?     @relation("ActivationReviewer", fields: [reviewedById], references: [id])
+
+  @@index([rollNumber])
+  @@index([email])
+  @@index([status])
+}
+

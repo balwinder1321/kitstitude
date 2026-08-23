@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+/* ============================================
+   KITStitude Premium Design System
+   Kamala Institute of Technology and Science
+   ============================================ */
+
+@theme {
+  /* Primary: Noble Olive Green */
+  --color-olive-50: #f6f8f0;
+  --color-olive-100: #eaf0dd;
+  --color-olive-200: #d5e2bc;
+  --color-olive-300: #b8ce94;
+  --color-olive-400: #98b56c;
+  --color-olive-500: #7a9c49;
+  --color-olive-600: #587532;
+  --color-olive-700: #425925;
+  --color-olive-800: #34461f;
+  --color-olive-900: #2c3a1c;
+  --color-olive-950: #161e0d;
+
+  /* Secondary: Academic Deep Brown */
+  --color-brown-50: #faf6f2;
+  --color-brown-100: #f4ece3;
+  --color-brown-200: #e9d8c6;
+  --color-brown-300: #d9bea2;
+  --color-brown-400: #c69f7e;
+  --color-brown-500: #b1825f;
+  --color-brown-600: #966746;
+  --color-brown-700: #794f36;
+  --color-brown-800: #5e3c2b;
+  --color-brown-900: #472e22;
+  --color-brown-950: #26160f;
+
+  /* Neutrals & Surfaces */
+  --color-surface: #ffffff;
+  --color-surface-canvas: #f9faf7;
+  --color-surface-dim: #f3f5ee;
+  --color-surface-subtle: #ebeee5;
+  --color-border: #e2e6dc;
+  --color-border-subtle: #edf0e8;
+  --color-border-dark: #cbd0c3;
+  --color-text: #181d14;
+  --color-text-secondary: #4e5546;
+  --color-text-muted: #798270;
+  --color-text-light: #9fa797;
+
+  /* Semantic Highlights */
+  --color-success: #2e7d32;
+  --color-success-bg: #edf7ee;
+  --color-warning: #b76e00;
+  --color-warning-bg: #fff8e1;
+  --color-error: #c62828;
+  --color-error-bg: #ffebee;
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Shadows */
+  --shadow-subtle: 0 1px 3px rgba(24, 29, 20, 0.04), 0 1px 2px rgba(24, 29, 20, 0.02);
+  --shadow-card: 0 2px 8px -2px rgba(24, 29, 20, 0.04), 0 1px 3px rgba(24, 29, 20, 0.02);
+  --shadow-card-hover: 0 12px 24px -4px rgba(66, 89, 37, 0.09), 0 4px 8px -2px rgba(24, 29, 20, 0.03);
+  --shadow-modal: 0 24px 48px -8px rgba(38, 22, 15, 0.18), 0 8px 16px -4px rgba(24, 29, 20, 0.08);
+  --shadow-badge: 0 2px 4px rgba(88, 117, 50, 0.12);
+
+  /* Animation timing */
+  --animate-fade-in: fade-in 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-up: slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-pulse-slow: pulse-slow 2s infinite ease-in-out;
+  --animate-scan-laser: scan-laser 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse-slow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(0.98); }
+}
+
+@keyframes scan-laser {
+  0% { top: 8%; opacity: 0.8; }
+  50% { opacity: 1; }
+  100% { top: 88%; opacity: 0.8; }
+}
+
+/* ============================================
+   Base Setup
+   ============================================ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background-color: var(--color-surface-canvas);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Subtle pattern for college institutional vibe */
+.bg-subtle-mesh {
+  background-color: var(--color-surface-canvas);
+  background-image: radial-gradient(var(--color-border-subtle) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Glassmorphism Navigation */
+.glass-header {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(226, 230, 220, 0.8);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-surface-canvas);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-dark);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* Selection */
+::selection {
+  background: var(--color-olive-200);
+  color: var(--color-olive-950);
+}
