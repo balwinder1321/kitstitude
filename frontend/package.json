@@ -24,6 +24,11 @@
     "typescript": "~6.0.2",
     "vite": "^8.2.0"
   },
+  "optionalDependencies": {
+    "@rollup/rollup-linux-x64-gnu": "^4.34.8",
+    "@rollup/rollup-linux-x64-musl": "^4.34.8",
+    "@esbuild/linux-x64": "^0.25.0"
+  },
   "devDependencies": {
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.17",
